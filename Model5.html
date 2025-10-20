@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Work-Biased Monte Carlo Motion</title>
+  <style>
+    canvas {
+      border: 1px solid black;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: sans-serif;
+      padding-bottom: 100px;
+    }
+    section {
+      max-width: 900px;
+      margin-top: 40px;
+      padding: 20px;
+      border-top: 1px solid #aaa;
+    }
+    .flex {
+      display: flex;
+      gap: 30px;
+      flex-wrap: wrap;
+    }
+    .box {
+      flex: 1;
+      min-width: 300px;
+    }
+    code {
+      background: #f4f4f4;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+    h2 {
+      border-bottom: 1px solid #ccc;
+      padding-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Biased Particle Motion Toward Target (Work-based)</h1>
+  <canvas id="canvas" width="500" height="500"></canvas>
+  <p>
+    Work Level (α): 
+    <input type="range" id="alphaSlider" min="0" max="20" step="0.1" value="1" oninput="updateAlpha()"> 
+    <span id="alphaValue">1.0</span>
+    <button onclick="reset()">Reset</button>
+  </p>
+  <p>
+    Entropy: <span id="entropyValue">0.00</span> bits |
+    Work Done: <span id="workValue">0.00</span> units
+  </p>
+
+  <section>
+    <h2>🔷 Entropy and Work Calculations</h2>
+    <div class="flex">
+      <div class="box">
+        <h3>🔹 Shannon Entropy – 3 Examples</h3>
+        <p><strong>Example A: Uniform Spread</strong><br>
+          30 particles in 30 cells (1 each):<br>
+          H = log₂(30) ≈ <strong>4.91 bits</strong>
+        </p>
+        <p><strong>Example B: 3 Clusters</strong><br>
+          10 particles each in 3 cells:<br>
+          H = -3 × (1/3 × log₂(1/3)) ≈ <strong>1.58 bits</strong>
+        </p>
+        <p><strong>Example C: Full Collapse</strong><br>
+          All particles in 1 cell:<br>
+          H = -1 × log₂(1) = <strong>0 bits</strong>
+        </p>
+      </div>
+      <div class="box">
+        <h3>🔹 Work Done – Calculation</h3>
+        <p>
+          Work is calculated as:
+          <code>α × (distance_before - distance_after)</code><br>
+          Only positive work (toward target) is added.
+        </p>
+        <p><strong>Example:</strong></p>
+        <table border="1" cellpadding="4">
+          <thead>
+            <tr><th>Particle</th><th>Before</th><th>After</th><th>Δd</th><th>Work</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>P1</td><td>200</td><td>180</td><td>+20</td><td>20</td></tr>
+            <tr><td>P2</td><td>300</td><td>310</td><td>-10</td><td>0</td></tr>
+            <tr><td>P3</td><td>250</td><td>230</td><td>+20</td><td>20</td></tr>
+          </tbody>
+        </table>
+        <p>Total Work = <strong>40 units</strong> (α = 1)</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>🔻 Probability of Constant Entropy (Rare Event)</h2>
+    <p>
+      Target entropy: <strong>1.2 bits</strong><br>
+      Simulation runs at <strong>60 FPS</strong> for 1 year:<br>
+      <code>60 × 60 × 24 × 365 = 31,536,000 frames</code>
+    </p>
+    <p>
+      Assuming a probability <code>p = 0.01</code> of hitting entropy ≈ 1.2 on a given frame,
+      the probability of sustaining this for 1 full year is:
+    </p>
+    <p>
+      <code>(0.01) ^ 31,536,000 ≈ 10<sup>-63000000</sup></code>
+    </p>
+    <p>
+      This is effectively <strong>zero</strong>. Such a persistent state is <em>statistically impossible</em> under natural randomness.
+    </p>
+  </section>
+  <section>
+    <h2>🧪 Probability of Sustained Low Entropy with Work Applied</h2>
+    <p>
+      As shown above, the chance of maintaining a very low entropy state (e.g., ~1.2 bits) purely through random motion is astronomically low.
+      However, when <strong>work</strong> is applied — that is, when movement is biased toward lower-entropy configurations — the effective probability of hitting and sustaining that state increases.
+    </p>
+    <p>
+      We can model this probability intuitively. Let:
+      <ul>
+        <li><code>p</code> = baseline probability of hitting low-entropy frame (e.g., <code>p = 0.01</code>)</li>
+        <li><code>α</code> = bias strength (work level)</li>
+        <li><code>c</code> = small constant (e.g., <code>0.01</code>)</li>
+      </ul>
+    </p>
+    <p>
+      Then, the **enhanced probability** <code>p′</code> of hitting a low-entropy frame under bias is:
+    </p>
+    <p style="font-size: 1.2em; font-weight: bold;">
+      p′ = 1 − e<sup>−α·c</sup>
+    </p>
+    <p>
+      As α increases, p′ increases toward 1. For example:
+      <ul>
+        <li>α = 0 → p′ ≈ 0.000 (no bias)</li>
+        <li>α = 1 → p′ ≈ 0.00995</li>
+        <li>α = 2 → p′ ≈ 0.0198</li>
+        <li>α = 5 → p′ ≈ 0.0488</li>
+        <li>α = 10 → p′ ≈ 0.0952</li>
+      </ul>
+    </p>
+    <p>
+      This doesn’t alter how the system behaves internally — it simply helps us understand how bias/work can dramatically improve the odds of maintaining order over long periods.
+    </p>
+  </section>
+<section>
+  <h2>📈 Logistic vs Exponential Probability Models</h2>
+  <p>We compare two ways of modeling how bias (α) affects the chance of hitting a low-entropy state:</p>
+  <ul>
+    <li><strong>Exponential Model:</strong> <code>p′ = 1 - e<sup>−α·c</sup></code></li>
+    <li><strong>Logistic Model:</strong> <code>p′ = 1 / (1 + e<sup>−α·c</sup>)</code></li>
+  </ul>
+  <p>With <code>c = 0.01</code> and α ranging from 0 to 20, here's how the two models behave:</p>
+  <canvas id="probabilityGraph" width="500" height="300"></canvas>
+  <div style="margin-top: 10px; display: flex; gap: 20px; justify-content: center;">
+    <div style="display: flex; align-items: center; gap: 6px;">
+      <div style="width: 16px; height: 2px; background: blue;"></div> Logistic
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px;">
+      <div style="width: 16px; height: 2px; background: red;"></div> Exponential
+    </div>
+  </div>
+  <p>
+    At α = 0, exponential starts at 0, logistic at 0.5. Both approach 1 as α increases, but with different curvature.
+  </p>
+</section>
+
+<script>
+  const graphCanvas = document.getElementById('probabilityGraph');
+  const graphCtx = graphCanvas.getContext('2d');
+
+  function drawProbabilityGraph() {
+    const c = 0.01;
+    const width = graphCanvas.width;
+    const height = graphCanvas.height;
+
+    graphCtx.clearRect(0, 0, width, height);
+
+    // Axes
+    graphCtx.beginPath();
+    graphCtx.moveTo(40, 10);
+    graphCtx.lineTo(40, height - 30);
+    graphCtx.lineTo(width - 10, height - 30);
+    graphCtx.strokeStyle = '#000';
+    graphCtx.stroke();
+
+    // Labels
+    graphCtx.fillText("p′", 10, 20);
+    graphCtx.fillText("α", width - 20, height - 10);
+
+    const maxAlpha = 20;
+    const step = 0.1;
+    const scaleX = (width - 60) / maxAlpha;
+    const scaleY = height - 40;
+
+    function logistic(alpha) {
+      return 1 / (1 + Math.exp(-alpha * c));
+    }
+
+    function exponential(alpha) {
+      return 1 - Math.exp(-alpha * c);
+    }
+
+    // Logistic curve (blue)
+    graphCtx.beginPath();
+    for (let a = 0; a <= maxAlpha; a += step) {
+      const x = 40 + a * scaleX;
+      const y = height - 30 - logistic(a) * scaleY;
+      a === 0 ? graphCtx.moveTo(x, y) : graphCtx.lineTo(x, y);
+    }
+    graphCtx.strokeStyle = 'blue';
+    graphCtx.lineWidth = 2;
+    graphCtx.stroke();
+
+    // Exponential curve (red)
+    graphCtx.beginPath();
+    for (let a = 0; a <= maxAlpha; a += step) {
+      const x = 40 + a * scaleX;
+      const y = height - 30 - exponential(a) * scaleY;
+      a === 0 ? graphCtx.moveTo(x, y) : graphCtx.lineTo(x, y);
+    }
+    graphCtx.strokeStyle = 'red';
+    graphCtx.lineWidth = 2;
+    graphCtx.stroke();
+  }
+
+  drawProbabilityGraph();
+</script>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const numParticles = 30;
+    const particles = [];
+    const target = { x: 250, y: 250, radius: 40 };
+    let alpha = 1.0;
+    let totalWork = 0;
+
+    function createParticles() {
+      particles.length = 0;
+      for (let i = 0; i < numParticles; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height
+        });
+      }
+      totalWork = 0;
+    }
+
+    function drawTarget() {
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, target.radius, 0, 2 * Math.PI);
+      ctx.fillStyle = "rgba(0, 255, 0, 0.2)";
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    function drawParticles() {
+      for (const p of particles) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = "#0000ff";
+        ctx.fill();
+      }
+    }
+
+    function biasedMove(p) {
+      const directions = [
+        { dx: -1, dy: 0 }, { dx: 1, dy: 0 },
+        { dx: 0, dy: -1 }, { dx: 0, dy: 1 },
+        { dx: -1, dy: -1 }, { dx: -1, dy: 1 },
+        { dx: 1, dy: -1 }, { dx: 1, dy: 1 }
+      ];
+
+      const currentDist = distance(p.x, p.y, target.x, target.y);
+
+      const moves = directions.map(d => {
+        const nx = p.x + d.dx * 5;
+        const ny = p.y + d.dy * 5;
+        const newDist = distance(nx, ny, target.x, target.y);
+        const delta = currentDist - newDist;
+        const prob = Math.exp(alpha * delta / 10);
+        return { x: nx, y: ny, prob, delta };
+      });
+
+      const totalProb = moves.reduce((sum, m) => sum + m.prob, 0);
+      const normalized = moves.map(m => ({ ...m, prob: m.prob / totalProb }));
+
+      let r = Math.random();
+      for (const m of normalized) {
+        r -= m.prob;
+        if (r <= 0) {
+          const workDone = alpha * Math.max(0, m.delta);
+          p.x = clamp(m.x, 0, canvas.width);
+          p.y = clamp(m.y, 0, canvas.height);
+          return workDone;
+        }
+      }
+
+      const fallback = directions[Math.floor(Math.random() * directions.length)];
+      p.x = clamp(p.x + fallback.dx * 5, 0, canvas.width);
+      p.y = clamp(p.y + fallback.dy * 5, 0, canvas.height);
+      return 0;
+    }
+
+    function distance(x1, y1, x2, y2) {
+      return Math.hypot(x2 - x1, y2 - y1);
+    }
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function calculateEntropy() {
+      const gridSize = 10;
+      const cellCounts = Array(gridSize * gridSize).fill(0);
+
+      for (const p of particles) {
+        const xIndex = Math.floor(p.x / (canvas.width / gridSize));
+        const yIndex = Math.floor(p.y / (canvas.height / gridSize));
+        const idx = yIndex * gridSize + xIndex;
+        cellCounts[idx]++;
+      }
+
+      const total = particles.length;
+      const probs = cellCounts.map(count => count / total);
+
+      let entropy = 0;
+      for (const p of probs) {
+        if (p > 0) {
+          entropy -= p * Math.log2(p);
+        }
+      }
+
+      return entropy;
+    }
+
+    function step() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawTarget();
+
+      let frameWork = 0;
+      for (const p of particles) {
+        const work = biasedMove(p);
+        frameWork += work;
+      }
+      totalWork += frameWork;
+
+      drawParticles();
+
+      const entropy = calculateEntropy();
+      document.getElementById("entropyValue").textContent = entropy.toFixed(2);
+      document.getElementById("workValue").textContent = totalWork.toFixed(2);
+
+      requestAnimationFrame(step);
+    }
+
+    function updateAlpha() {
+      alpha = parseFloat(document.getElementById("alphaSlider").value);
+      document.getElementById("alphaValue").textContent = alpha.toFixed(1);
+    }
+
+    function reset() {
+      createParticles();
+    }
+
+    createParticles();
+    updateAlpha();
+    step();
+  </script>
+</body>
+</html>

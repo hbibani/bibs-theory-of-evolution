@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Entropy-Driven Monte Carlo Simulation</title>
+    <style>
+        canvas {
+            border: 1px solid black;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <h1>Monte Carlo Simulation (Favoring Low Entropy States)</h1>
+    <canvas id="canvas" width="300" height="300"></canvas>
+    <p>
+        Preference for Order (α): 
+        <input type="range" id="alphaSlider" min="0.1" max="10" value="1" step="0.1" oninput="updateAlpha()"> 
+        <span id="alphaValue">1.0</span>
+        <button onclick="reset()">Reset</button>
+    </p>
+
+    <script>
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+        const size = 100;
+        const cellSize = canvas.width / size;
+
+        let lattice = [];
+        let alpha = 1.0;
+
+        function initializeLattice() {
+            lattice = new Array(size).fill(0).map(() =>
+                new Array(size).fill(0).map(() => Math.random() < 0.5 ? 1 : -1)
+            );
+        }
+
+        function drawLattice() {
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    ctx.fillStyle = lattice[i][j] === 1 ? "#ffffff" : "#000000";
+                    ctx.fillRect(i * cellSize, j * cellSize, cellSize, cellSize);
+                }
+            }
+        }
+
+        function getEntropy(i, j) {
+            const neighbors = [
+                lattice[(i + 1) % size][j],
+                lattice[(i - 1 + size) % size][j],
+                lattice[i][(j + 1) % size],
+                lattice[i][(j - 1 + size) % size]
+            ];
+            const count = neighbors.filter(s => s === lattice[i][j]).length;
+            // Higher mismatch = higher entropy, normalize: 0 (ordered) to 1 (disordered)
+            return 1 - count / 4;
+        }
+
+        function entropyStep(alpha) {
+            for (let n = 0; n < size * size; n++) {
+                const i = Math.floor(Math.random() * size);
+                const j = Math.floor(Math.random() * size);
+
+                const oldEntropy = getEntropy(i, j);
+                lattice[i][j] *= -1; // flip spin
+                const newEntropy = getEntropy(i, j);
+                const dS = newEntropy - oldEntropy;
+
+                const accept = dS <= 0 || Math.random() < Math.exp(-alpha * dS);
+                if (!accept) {
+                    lattice[i][j] *= -1; // revert flip
+                }
+            }
+        }
+
+        function animate() {
+            entropyStep(alpha);
+            drawLattice();
+            requestAnimationFrame(animate);
+        }
+
+        function updateAlpha() {
+            alpha = parseFloat(document.getElementById("alphaSlider").value);
+            document.getElementById("alphaValue").textContent = alpha.toFixed(1);
+        }
+
+        function reset() {
+            initializeLattice();
+        }
+
+        updateAlpha();
+        initializeLattice();
+        animate();
+    </script>
+</body>
+</html>
